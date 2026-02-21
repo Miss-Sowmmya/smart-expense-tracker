@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Expense Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sky: #dff0fb;
+            --sky-mid: #b8ddf5;
+            --sky-deep: #8ec9ee;
+            --sky-accent: #4aaee0;
+            --sky-dark: #1a7fbf;
+            --white: #ffffff;
+            --glass: rgba(255,255,255,0.72);
+            --text: #1a2b3c;
+            --text-muted: #5a7a95;
+            --shadow: 0 8px 32px rgba(74,174,224,0.13);
+            --shadow-card: 0 4px 24px rgba(74,174,224,0.10);
+            --radius: 20px;
+            --radius-sm: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, #e8f6fd 0%, #cbe9f8 40%, #b8ddf5 100%);
+            min-height: 100vh;
+            color: var(--text);
+        }
+
+        /* Decorative orbs */
+        body::before, body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(60px);
+            z-index: 0;
+            pointer-events: none;
+        }
+        body::before {
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(78,190,240,0.25), transparent 70%);
+            top: -100px; right: -80px;
+        }
+        body::after {
+            width: 350px; height: 350px;
+            background: radial-gradient(circle, rgba(140,210,250,0.2), transparent 70%);
+            bottom: -80px; left: -60px;
+        }
+
+        .app-wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 36px 24px 60px;
+        }
+
+        /* HEADER */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 36px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-icon {
+            width: 48px; height: 48px;
+            background: linear-gradient(135deg, var(--sky-accent), var(--sky-dark));
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            font-size: 22px;
+            box-shadow: 0 4px 16px rgba(26,127,191,0.3);
+        }
+
+        .logo h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 26px;
+            color: var(--sky-dark);
+            letter-spacing: -0.3px;
+        }
+
+        .logo p {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 400;
+            margin-top: 1px;
+        }
+
+        .header-date {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            padding: 10px 18px;
+            border-radius: 50px;
+            font-size: 13px;
+            color: var(--text-muted);
+            border: 1px solid rgba(255,255,255,0.8);
+            box-shadow: var(--shadow-card);
+        }
+
+        /* SUMMARY STRIP */
+        .summary-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .summary-card {
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.85);
+            border-radius: var(--radius);
+            padding: 20px 22px;
+            box-shadow: var(--shadow-card);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s;
+        }
+
+        .summary-card:hover { transform: translateY(-2px); }
+
+        .summary-card::before {
+            content: '';
+            position: absolute;
+            top: 0; right: 0;
+            width: 80px; height: 80px;
+            border-radius: 0 var(--radius) 0 80px;
+            background: linear-gradient(135deg, rgba(78,174,224,0.12), rgba(78,174,224,0.04));
+        }
+
+        .summary-card .label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .summary-card .value {
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--sky-dark);
+            line-height: 1;
+        }
+
+        .summary-card .sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        .summary-card .icon {
+            position: absolute;
+            top: 18px; right: 20px;
+            font-size: 22px;
+            opacity: 0.5;
+        }
+
+        /* MAIN GRID */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 20px;
+        }
+
+        /* PANEL (shared card style) */
+        .panel {
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.85);
+            border-radius: var(--radius);
+            padding: 26px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .panel-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 18px;
+            color: var(--text);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-title span {
+            background: linear-gradient(135deg, var(--sky-accent), var(--sky-dark));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* FORM */
+        .left-col {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .field input, .field select {
+            background: rgba(255,255,255,0.6);
+            border: 1.5px solid rgba(142,201,238,0.4);
+            border-radius: var(--radius-sm);
+            padding: 11px 14px;
+            font-size: 14px;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .field input:focus, .field select:focus {
+            border-color: var(--sky-accent);
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 0 0 3px rgba(74,174,224,0.12);
+        }
+
+        .field input::placeholder { color: rgba(90,122,149,0.5); }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        /* CATEGORY CHIPS */
+        .category-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .chip {
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1.5px solid rgba(142,201,238,0.5);
+            background: rgba(255,255,255,0.5);
+            color: var(--text-muted);
+            transition: all 0.15s;
+            user-select: none;
+        }
+
+        .chip:hover, .chip.active {
+            background: linear-gradient(135deg, var(--sky-accent), var(--sky-dark));
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 3px 10px rgba(26,127,191,0.25);
+        }
+
+        /* BUTTONS */
+        .btn-primary {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(135deg, var(--sky-accent) 0%, var(--sky-dark) 100%);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            letter-spacing: 0.3px;
+            box-shadow: 0 4px 18px rgba(26,127,191,0.28);
+            transition: transform 0.15s, box-shadow 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 22px rgba(26,127,191,0.38);
+        }
+
+        .btn-primary:active { transform: translateY(0); }
+
+        .btn-secondary {
+            padding: 9px 16px;
+            background: rgba(255,255,255,0.6);
+            border: 1.5px solid rgba(142,201,238,0.5);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--sky-dark);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.9);
+            border-color: var(--sky-accent);
+        }
+
+        /* UPLOAD ZONE */
+        .upload-zone {
+            border: 2px dashed rgba(74,174,224,0.4);
+            border-radius: var(--radius-sm);
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(255,255,255,0.3);
+        }
+
+        .upload-zone:hover {
+            border-color: var(--sky-accent);
+            background: rgba(255,255,255,0.5);
+        }
+
+        .upload-zone input[type="file"] { display: none; }
+
+        .upload-icon { font-size: 32px; margin-bottom: 8px; }
+        .upload-zone p { font-size: 13px; color: var(--text-muted); }
+        .upload-zone .upload-name { font-size: 12px; color: var(--sky-dark); margin-top: 6px; font-weight: 500; }
+
+        .ai-result {
+            background: linear-gradient(135deg, rgba(74,174,224,0.08), rgba(26,127,191,0.06));
+            border: 1px solid rgba(74,174,224,0.2);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            font-size: 13px;
+            color: var(--sky-dark);
+            font-weight: 500;
+            display: none;
+        }
+
+        /* EXPENSES LIST */
+        .expenses-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .expenses-count {
+            background: linear-gradient(135deg, var(--sky-accent), var(--sky-dark));
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 50px;
+        }
+
+        .expense-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 420px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .expense-list::-webkit-scrollbar { width: 4px; }
+        .expense-list::-webkit-scrollbar-track { background: transparent; }
+        .expense-list::-webkit-scrollbar-thumb { background: var(--sky-mid); border-radius: 4px; }
+
+        .expense-item {
+            background: rgba(255,255,255,0.65);
+            border: 1px solid rgba(255,255,255,0.9);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: transform 0.15s, box-shadow 0.15s;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .expense-item:hover {
+            transform: translateX(-2px);
+            box-shadow: var(--shadow-card);
+        }
+
+        .expense-cat-icon {
+            width: 40px; height: 40px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .expense-info { flex: 1; }
+
+        .expense-cat-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .expense-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .expense-amount {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--sky-dark);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state .empty-icon { font-size: 40px; margin-bottom: 10px; opacity: 0.4; }
+        .empty-state p { font-size: 14px; }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--sky-dark);
+            color: white;
+            padding: 13px 20px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 8px 30px rgba(26,127,191,0.35);
+            z-index: 100;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* CATEGORY COLORS */
+        .cat-food { background: rgba(255,180,100,0.15); }
+        .cat-transport { background: rgba(100,180,255,0.15); }
+        .cat-shopping { background: rgba(180,100,255,0.15); }
+        .cat-health { background: rgba(100,220,160,0.15); }
+        .cat-entertainment { background: rgba(255,120,120,0.15); }
+        .cat-other { background: rgba(100,150,200,0.15); }
+
+        @media (max-width: 760px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .summary-strip { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+
+    <!-- HEADER -->
+    <header>
+        <div class="logo">
+            <div class="logo-icon">💳</div>
+            <div>
+                <h1>ExpenseIQ</h1>
+                <p>Smart Expense Tracker</p>
+            </div>
+        </div>
+        <div class="header-date" id="headerDate"></div>
+    </header>
+
+    <!-- SUMMARY STRIP -->
+    <div class="summary-strip">
+        <div class="summary-card">
+            <div class="label">Total Spent</div>
+            <div class="value" id="totalSpent">₹0</div>
+            <div class="sub">All time</div>
+            <div class="icon">💰</div>
+        </div>
+        <div class="summary-card">
+            <div class="label">This Month</div>
+            <div class="value" id="monthSpent">₹0</div>
+            <div class="sub" id="monthName">—</div>
+            <div class="icon">📅</div>
+        </div>
+        <div class="summary-card">
+            <div class="label">Transactions</div>
+            <div class="value" id="txCount">0</div>
+            <div class="sub">Total records</div>
+            <div class="icon">📊</div>
+        </div>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="main-grid">
+
+        <!-- LEFT COL -->
+        <div class="left-col">
+
+            <!-- ADD EXPENSE -->
+            <div class="panel">
+                <div class="panel-title">✦ <span>Add Expense</span></div>
+
+                <div class="field-group">
+                    <div class="field">
+                        <label>Category</label>
+                        <div class="category-chips" id="categoryChips">
+                            <div class="chip active" data-cat="Food 🍜">Food 🍜</div>
+                            <div class="chip" data-cat="Transport 🚌">Transport 🚌</div>
+                            <div class="chip" data-cat="Shopping 🛍️">Shopping 🛍️</div>
+                            <div class="chip" data-cat="Health 💊">Health 💊</div>
+                            <div class="chip" data-cat="Entertainment 🎬">Entertainment 🎬</div>
+                            <div class="chip" data-cat="Other 📦">Other 📦</div>
+                        </div>
+                    </div>
+
+                    <div class="row-2">
+                        <div class="field">
+                            <label>Amount (₹)</label>
+                            <input id="amount" type="number" placeholder="0.00">
+                        </div>
+                        <div class="field">
+                            <label>Date</label>
+                            <input id="date" type="date">
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label>Notes</label>
+                        <input id="notes" placeholder="What was this for?">
+                    </div>
+
+                    <button class="btn-primary" onclick="addExpense()">
+                        ＋ Add Expense
+                    </button>
+                </div>
+            </div>
+
+            <!-- UPLOAD RECEIPT -->
+            <div class="panel">
+                <div class="panel-title">✦ <span>Scan Receipt</span></div>
+
+                <div class="upload-zone" onclick="document.getElementById('receipt').click()" id="uploadZone">
+                    <input type="file" id="receipt" accept="image/*,.pdf" onchange="onFileSelected(event)">
+                    <div class="upload-icon">📄</div>
+                    <p>Click to upload receipt</p>
+                    <p style="font-size:11px; margin-top:4px;">PNG, JPG, PDF supported</p>
+                    <div class="upload-name" id="uploadName"></div>
+                </div>
+
+                <div style="margin-top: 12px; display: flex; gap: 8px;">
+                    <button class="btn-primary" onclick="uploadReceipt()" style="flex:1">
+                        🤖 Scan with AI
+                    </button>
+                </div>
+
+                <div class="ai-result" id="aiResult"></div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COL: EXPENSES TABLE -->
+        <div class="panel" style="display:flex; flex-direction:column;">
+            <div class="expenses-header">
+                <div class="panel-title" style="margin-bottom:0">✦ <span>Transactions</span></div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <span class="expenses-count" id="expenseCount">0</span>
+                    <button class="btn-secondary" onclick="loadExpenses()">↻ Refresh</button>
+                </div>
+            </div>
+
+            <div class="expense-list" id="expenseList">
+                <div class="empty-state">
+                    <div class="empty-icon">🌊</div>
+                    <p>No expenses yet.<br>Add your first one!</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = "http://127.0.0.1:8000";
+
+// Date setup
+const now = new Date();
+document.getElementById('headerDate').textContent = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+document.getElementById('date').value = now.toISOString().split('T')[0];
+document.getElementById('monthName').textContent = now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+
+// Category chips
+let selectedCategory = "Food 🍜";
+document.getElementById('categoryChips').addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    selectedCategory = chip.dataset.cat;
+});
+
+function toast(msg, ok = true) {
+    const t = document.getElementById('toast');
+    t.textContent = (ok ? '✓ ' : '✗ ') + msg;
+    t.style.background = ok ? 'var(--sky-dark)' : '#c0392b';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function catColors(cat) {
+    if (cat.includes('Food')) return ['🍜', 'cat-food'];
+    if (cat.includes('Transport')) return ['🚌', 'cat-transport'];
+    if (cat.includes('Shopping')) return ['🛍️', 'cat-shopping'];
+    if (cat.includes('Health')) return ['💊', 'cat-health'];
+    if (cat.includes('Entertainment')) return ['🎬', 'cat-entertainment'];
+    return ['📦', 'cat-other'];
+}
+
+// Add Expense
+async function addExpense() {
+    const amount = parseFloat(document.getElementById("amount").value);
+    const date = document.getElementById("date").value;
+    const notes = document.getElementById("notes").value;
+
+    if (!amount || !date) { toast("Please fill amount and date", false); return; }
+
+    const data = { amount, category: selectedCategory, date, notes };
+
+    try {
+        const res = await fetch(API + "/add-expense", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(data) });
+        const result = await res.json();
+        toast(result.message || "Expense added!");
+        document.getElementById("amount").value = "";
+        document.getElementById("notes").value = "";
+        loadExpenses();
+    } catch {
+        toast("Failed to connect to server", false);
+    }
+}
+
+// Load Expenses
+async function loadExpenses() {
+    try {
+        const res = await fetch(API + "/expenses");
+        const data = await res.json();
+        renderExpenses(data);
+        updateSummary(data);
+    } catch {
+        toast("Could not load expenses", false);
+    }
+}
+
+function renderExpenses(data) {
+    const list = document.getElementById("expenseList");
+    document.getElementById('expenseCount').textContent = data.length;
+
+    if (!data.length) {
+        list.innerHTML = `<div class="empty-state"><div class="empty-icon">🌊</div><p>No expenses yet.<br>Add your first one!</p></div>`;
+        return;
+    }
+
+    list.innerHTML = [...data].reverse().map(e => {
+        const [emoji, colorClass] = catColors(e.category);
+        return `
+        <div class="expense-item">
+            <div class="expense-cat-icon ${colorClass}">${emoji}</div>
+            <div class="expense-info">
+                <div class="expense-cat-name">${e.category}</div>
+                <div class="expense-meta">${e.date}${e.notes ? ' · ' + e.notes : ''}</div>
+            </div>
+            <div class="expense-amount">₹${parseFloat(e.amount).toLocaleString('en-IN', {minimumFractionDigits: 2})}</div>
+        </div>`;
+    }).join('');
+}
+
+function updateSummary(data) {
+    const total = data.reduce((s, e) => s + e.amount, 0);
+    const monthStr = now.toISOString().slice(0, 7);
+    const monthTotal = data.filter(e => e.date.startsWith(monthStr)).reduce((s, e) => s + e.amount, 0);
+
+    document.getElementById('totalSpent').textContent = '₹' + total.toLocaleString('en-IN', {maximumFractionDigits:0});
+    document.getElementById('monthSpent').textContent = '₹' + monthTotal.toLocaleString('en-IN', {maximumFractionDigits:0});
+    document.getElementById('txCount').textContent = data.length;
+}
+
+// Upload Receipt
+function onFileSelected(e) {
+    const file = e.target.files[0];
+    if (file) {
+        document.getElementById('uploadName').textContent = '📎 ' + file.name;
+        document.getElementById('uploadZone').style.borderColor = 'var(--sky-accent)';
+    }
+}
+
+async function uploadReceipt() {
+    const fileInput = document.getElementById("receipt");
+    if (!fileInput.files[0]) { toast("Please select a receipt file", false); return; }
+
+    const formData = new FormData();
+    formData.append("file", fileInput.files[0]);
+
+    try {
+        const res = await fetch(API + "/upload-receipt", { method: "POST", body: formData });
+        const data = await res.json();
+        const aiDiv = document.getElementById("aiResult");
+        aiDiv.style.display = "block";
+        aiDiv.innerHTML = `🤖 AI detected: <strong>₹${data.extracted_data.amount}</strong> from <strong>${data.extracted_data.merchant}</strong> on <strong>${data.extracted_data.date}</strong>`;
+        toast("Receipt scanned successfully!");
+    } catch {
+        toast("Failed to scan receipt", false);
+    }
+}
+
+// Auto-load on start
+loadExpenses();
+</script>
+
+</body>
+</html>

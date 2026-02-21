@@ -1,0 +1,13 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - echo "No build step needed"
+    build:
+      commands:
+        - echo "Static frontend ready"
+  artifacts:
+    baseDirectory: frontend
+    files:
+      - '**/*'
